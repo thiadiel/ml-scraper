@@ -1,0 +1,28 @@
+name: ML Scraper Ofertas Relampago
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # roda a cada 5 minutos
+  workflow_dispatch:         # permite rodar manualmente pelo painel do GitHub
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependencias
+        run: |
+          pip install requests playwright
+          playwright install chromium --with-deps
+
+      - name: Rodar scraper
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          TEMPO_MAX_SEG: "300"   # pega ofertas com ate 5 minutos restantes
+        run: python scraper.py

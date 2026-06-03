@@ -1,0 +1,5 @@
+ofertas_*.csv
+ofertas_*.json
+debug_*.py
+__pycache__/
+*.pyc
