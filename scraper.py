@@ -178,6 +178,26 @@ def scrape_ofertas() -> list[dict]:
     return results
 
 
+def registrar_log(cards_total: int, ofertas_salvas: int, status: str, erro: str = "") -> None:
+    headers = {
+        "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal",
+    }
+    requests.post(
+        f"{SUPABASE_URL}/rest/v1/logs",
+        headers=headers,
+        json=[{
+            "cards_total":    cards_total,
+            "ofertas_salvas": ofertas_salvas,
+            "status":         status,
+            "erro":           erro,
+        }],
+        timeout=10,
+    )
+
+
 def salvar_supabase(dados: list[dict]) -> None:
     headers = {
         "apikey": SUPABASE_KEY,
@@ -216,15 +236,25 @@ def salvar(dados: list[dict]) -> None:
 
 if __name__ == "__main__":
     print("=== Scraper ML Promocoes ===")
-    ofertas = scrape_ofertas()
-    print(f"\nTotal com >={DESCONTO_MINIMO}% de desconto: {len(ofertas)}")
+    try:
+        ofertas = scrape_ofertas()
+        print(f"\nTotal com >={DESCONTO_MINIMO}% de desconto: {len(ofertas)}")
 
-    if ofertas:
-        salvar(ofertas)
-        salvar_supabase(ofertas)
-        print("\nTop 5 ofertas:")
-        for o in ofertas[:5]:
-            titulo = o["titulo"][:55]
-            print(f"  [{o['desconto_pct']}%] {titulo} - R$ {o['preco']}")
-    else:
-        print("Nenhuma oferta encontrada. Tente HEADLESS=False pra debugar.")
+        if ofertas:
+            salvar(ofertas)
+            salvar_supabase(ofertas)
+            print("\nTop 5 ofertas:")
+            for o in ofertas[:5]:
+                titulo = o["titulo"][:55]
+                print(f"  [{o['desconto_pct']}%] {titulo} - R$ {o['preco']}")
+        else:
+            print("Nenhuma oferta encontrada no filtro de tempo.")
+
+        registrar_log(
+            cards_total=MAX_PAGINAS * 49,
+            ofertas_salvas=len(ofertas),
+            status="sucesso",
+        )
+    except Exception as e:
+        print(f"ERRO: {e}")
+        registrar_log(cards_total=0, ofertas_salvas=0, status="erro", erro=str(e))
